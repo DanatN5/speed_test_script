@@ -1,6 +1,6 @@
 from typing import Protocol
-from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+
+import requests
 
 from app.errors import (
     DownloadConnectionError,
@@ -11,27 +11,29 @@ from app.errors import (
 
 
 class DownloaderProtocol(Protocol):
-    def download(self, url: str): pass
+    def download(self, url: str) -> int: ...
 
 
-class UrlLibDownloader:
+class RequestsDownloader:
     def download(self, url: str) -> int:
         try:
-            with urlopen(url, timeout=10) as response:
+            with requests.get(url, stream=True, timeout=10) as response:
+                response.raise_for_status()
                 size = 0
 
-                while chunk := response.read(1024*1024):
+                for chunk in response.iter_content(chunk_size=1024 * 1024):
                     size += len(chunk)
 
                 return size
-        except HTTPError as error:
-            if error.code == 404:
+        except requests.HTTPError as error:
+            status_code = error.response.status_code
+            if status_code == 404:
                 raise ResourceNotFoundError("Ресурс не найден") from error
 
-            raise DownloadError(f"Ошибка: {error.code}")
+            raise DownloadError(f"Ошибка: {status_code}") from error
 
-        except TimeoutError as error:
+        except requests.Timeout as error:
             raise DownloadTimeOutError("Время запроса истекло") from error
 
-        except URLError as error:
+        except requests.RequestException as error:
             raise DownloadConnectionError("Не удается установить соединение") from error

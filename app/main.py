@@ -1,5 +1,5 @@
 from app.errors import DownloadError
-from app.infrastructure.downloader import UrlLibDownloader
+from app.infrastructure.downloader import RequestsDownloader
 from app.presentation.parser import Parser
 from app.presentation.presenter import Presenter
 from app.speed_tester.speed_tester import SpeedTester
@@ -8,7 +8,7 @@ from app.speed_tester.speed_tester import SpeedTester
 def main() -> None:
     args = Parser().parse()
 
-    downloader = UrlLibDownloader()
+    downloader = RequestsDownloader()
     speed_tester = SpeedTester(
         downloader=downloader,
         url=args.url,
